@@ -13,10 +13,12 @@ The format is based on [Keep a Changelog 1.0.0].
 ### Feat
 
 - **Document**: change reparse behaviours to return SuccessFailureMessageTuple
+- **Client**: Saving metadata also writes the resolved judge names to a `searchable-metadata` property. Search does not read it yet.
 
 ### Test
 
 - **test**: MarkLogic corpus fixtures covering judge, decision-date, and publication search
+- **test**: MarkLogic acceptance tests for the `searchable-metadata` write and for judge search after judges are added or suppressed
 
 ## v51.0.3 (2026-11-19)
 
