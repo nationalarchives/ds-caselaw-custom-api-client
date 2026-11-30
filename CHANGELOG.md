@@ -6,7 +6,15 @@ The format is based on [Keep a Changelog 1.0.0].
 
 ## Unreleased
 
-### Added
+### BREAKING CHANGE
+
+- Changes to method signatures around reparsing
+
+### Feat
+
+- **Document**: change reparse behaviours to return SuccessFailureMessageTuple
+
+### Test
 
 - **test**: MarkLogic corpus fixtures covering judge, decision-date, and publication search
 
