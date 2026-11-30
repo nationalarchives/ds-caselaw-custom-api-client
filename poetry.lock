@@ -1456,14 +1456,14 @@ files = [
 
 [[package]]
 name = "moto"
-version = "5.2.5"
+version = "5.2.6"
 description = "A library that allows you to easily mock out tests based on AWS infrastructure"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "moto-5.2.5-py3-none-any.whl", hash = "sha256:eef62cdcf3bfe73e0863743511ba042dfaba04ba3d5ecdcb896a196c693ad528"},
-    {file = "moto-5.2.5.tar.gz", hash = "sha256:391857257d5dac144334013c2c10e599def5f0562f553e979160140bd7bd9cf6"},
+    {file = "moto-5.2.6-py3-none-any.whl", hash = "sha256:1f0b99bceaead4543b743a961df0353d6fbc584fab658f9f84ef17df6ae6f24a"},
+    {file = "moto-5.2.6.tar.gz", hash = "sha256:247351594cfa4917ec74834a0be62915804d568ad3b667988194668ad39c44a7"},
 ]
 
 [package.dependencies]
@@ -2877,4 +2877,4 @@ test = ["pytest", "pytest-cov"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12.0"
-content-hash = "c285df6759d95763b31fda02de96c40e577454372429372a7ef6de964b4bb3a3"
+content-hash = "0c5c738e42ea3ed79449d64dede5cdfda3a1a7894191b4ecb201ea39a285af6a"
