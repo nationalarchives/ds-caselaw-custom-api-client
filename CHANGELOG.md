@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog 1.0.0].
 
 - **Document**: change reparse behaviours to return SuccessFailureMessageTuple
 - **Client**: Saving metadata also writes the resolved judge names to a `searchable-metadata` property. Search does not read it yet.
+- **Client**: `get_metrics()` includes counts and descriptive statistics for each journey-time band.
 
 ### Test
 
