@@ -56,13 +56,43 @@ def report(client, keyword, metric="tdr_to_first_publish", bucketing="monthly", 
     )
 
 
+def expected_band_statistics(values):
+    return {
+        "count": len(values),
+        "mean": pytest.approx(mean(values)) if values else None,
+        "median": median(values) if values else None,
+        "minimum": min(values) if values else None,
+        "maximum": max(values) if values else None,
+        "standard_deviation": pytest.approx(pstdev(values)) if values else None,
+    }
+
+
 def expected_statistics(values, *, duration=True):
     over = [value for value in values if value > 86400] if duration else []
+    under_one_hour = [value for value in values if value < 3600]
+    within_half_day = [value for value in values if 3600 <= value <= 12600]
+    same_day = [value for value in values if 12600 < value <= 43200]
+    next_day = [value for value in values if 43200 < value <= 86400]
+    within_24_hours = [value for value in values if value <= 86400]
     return {
         "count": len(values),
         "sum": sum(values),
         "mean": pytest.approx(mean(values)) if values else None,
         "median": median(values) if values else None,
+        "under_one_hour_count": len(under_one_hour) if duration else None,
+        "within_half_day_count": len(within_half_day) if duration else None,
+        "same_day_count": len(same_day) if duration else None,
+        "next_day_count": len(next_day) if duration else None,
+        "journey_time_bands": {
+            "under_one_hour": expected_band_statistics(under_one_hour),
+            "within_half_day": expected_band_statistics(within_half_day),
+            "same_day": expected_band_statistics(same_day),
+            "next_day": expected_band_statistics(next_day),
+            "over_24_hours": expected_band_statistics(over),
+            "within_24_hours": expected_band_statistics(within_24_hours),
+        }
+        if duration
+        else None,
         "within_24_hours_count": len(values) - len(over) if duration else None,
         "over_24_hours_count": len(over) if duration else None,
         "over_24_hours_mean": pytest.approx(mean(over)) if over else None,
@@ -163,7 +193,7 @@ def test_historical_versions_do_not_contribute(marklogic_api_client, reporting_d
 @pytest.mark.parametrize("bucketing", ["daily", "monthly"])
 def test_duration_threshold_statistics(marklogic_api_client, reporting_documents, metric, bucketing):
     keyword, create = reporting_documents
-    values = [0, 86399, 86400, 86401, 172800, 172800]
+    values = [0, 3599, 3600, 12600, 12601, 43200, 43201, 86400, 86401, 172800]
     for value in values:
         create(value)
     create(None)
@@ -173,8 +203,12 @@ def test_duration_threshold_statistics(marklogic_api_client, reporting_documents
     month = "2026-02" if metric == "tdr_to_latest_publish" else "2026-01"
     label = month + "-01" if bucketing == "daily" else month
     assert result[label] == expected_statistics(values)
-    assert result[label]["within_24_hours_count"] == 3
-    assert result[label]["over_24_hours_count"] == 3
+    assert result[label]["under_one_hour_count"] == 2
+    assert result[label]["within_half_day_count"] == 2
+    assert result[label]["same_day_count"] == 2
+    assert result[label]["next_day_count"] == 2
+    assert result[label]["within_24_hours_count"] == 8
+    assert result[label]["over_24_hours_count"] == 2
 
 
 def test_all_values_over_threshold(marklogic_api_client, reporting_documents):

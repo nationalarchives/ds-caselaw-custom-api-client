@@ -12,11 +12,25 @@ METRIC_DATE_PROPERTIES = {
 }
 
 
+class JourneyTimeBandStatistics(TypedDict):
+    count: int
+    mean: float | None
+    median: float | None
+    minimum: int | None
+    maximum: int | None
+    standard_deviation: float | None
+
+
 class MetricStatistics(TypedDict):
     count: int
     sum: int
     mean: float | None
     median: float | None
+    under_one_hour_count: int | None
+    within_half_day_count: int | None
+    same_day_count: int | None
+    next_day_count: int | None
+    journey_time_bands: dict[str, JourneyTimeBandStatistics] | None
     within_24_hours_count: int | None
     over_24_hours_count: int | None
     over_24_hours_mean: float | None
