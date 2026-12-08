@@ -8,7 +8,12 @@ The format is based on [Keep a Changelog 1.0.0].
 
 ### Added
 
+- **Document**: `Document.save()` writes the full `meta/identification` FRBR block (URIs, resolved date, and resolved title) from structured metadata
 - **test**: MarkLogic corpus fixtures covering judge, decision-date, and publication search
+
+### Removed
+
+- **Document**: removed `Document.xml_with_correct_frbr()` and `modify_xml_live.xsl`
 
 ## v51.0.3 (2026-11-19)
 

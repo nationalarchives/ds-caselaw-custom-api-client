@@ -878,8 +878,8 @@ class Document:
 
         Inserts when this object is not yet persisted; otherwise updates the existing MarkLogic document.
         Validates identifiers and metadata, converts body claims to structured metadata, writes
-        resolved title claims into ``FRBRWork/FRBRname`` when eligible, upserts the document XML,
-        then saves identifier and metadata properties to MarkLogic.
+        the ``meta/identification`` FRBR block when eligible, upserts the document XML, then saves
+        identifier and metadata properties to MarkLogic.
 
         :param message: Human-readable message describing the changes made.
         :param payload: Optional structured data stored on the version annotation (for example TRE
@@ -1436,16 +1436,6 @@ class Document:
     def content_as_html(self) -> str | None:
         xlst_image_location = os.getenv("XSLT_IMAGE_LOCATION", "")
         return self.body.content_html(f"{xlst_image_location}/{self.uri}")
-
-    def xml_with_correct_frbr(self) -> bytes:
-        """Dynamically modify FRBR uris to reflect current storage location and FCL id"""
-        fcl_identifiers = self.identifiers.of_type(FindCaseLawIdentifier)
-        work_uri = f"https://caselaw.nationalarchives.gov.uk/id/doc/{fcl_identifiers[0].value}"
-        expression_uri = f"https://caselaw.nationalarchives.gov.uk/{self.uri.lstrip('/')}"
-        manifestation_uri = f"https://caselaw.nationalarchives.gov.uk/{self.uri.lstrip('/')}/data.xml"
-        return self.body.apply_xslt(
-            "modify_xml_live.xsl", work_uri=work_uri, expression_uri=expression_uri, manifestation_uri=manifestation_uri
-        )
 
     def compare_to(self, that_doc: "Document") -> comparison.Comparison:
         return comparison.Comparison(self, that_doc)

@@ -25,7 +25,8 @@ COURT_XPATH = "/akn:akomaNtoso/akn:*/akn:meta/akn:proprietary/uk:court/text()"
 JURISDICTION_XPATH = "/akn:akomaNtoso/akn:*/akn:meta/akn:proprietary/uk:jurisdiction/text()"
 CATEGORIES_XPATH = "/akn:akomaNtoso/akn:*/akn:meta/akn:proprietary/uk:category"
 CASE_NUMBER_XPATH = "/akn:akomaNtoso/akn:*/akn:meta/akn:proprietary/uk:caseNumber/text()"
-DATE_XPATH = "/akn:akomaNtoso/akn:*/akn:meta/akn:identification/akn:FRBRWork/akn:FRBRdate/@date"
+DATE_XPATH = "/akn:akomaNtoso/akn:*/*[self::akn:header or self::akn:preface]//akn:docDate"
+PREFERRED_DOC_DATE_REFERS_TO = frozenset({"#decision", "#judgment"})
 AKN_NS = DEFAULT_NAMESPACES["akn"]
 FRBR_WORK_XPATH = "/akn:akomaNtoso/akn:*/akn:meta/akn:identification/akn:FRBRWork"
 IDENTIFICATION_XPATH = "/akn:akomaNtoso/akn:*/akn:meta/akn:identification"
@@ -134,32 +135,13 @@ class DocumentBody:
 
     @property
     def supports_metadata_write_back(self) -> bool:
-        """True when save can write a resolved title into ``FRBRWork/FRBRname``.
+        """True when save can write ``meta/identification`` into the document body.
 
-        Requires one writable ``akn:judgment`` or ``akn:doc`` root and exactly one
-        ``FRBRWork`` under ``meta/identification``. Write-back does not create
-        identification or change FRBR URIs, dates, or other identity fields.
-
-        Returns False for example when the body is a parser error, the root is
-        ambiguous, there is no identification block, ``FRBRWork`` is missing or
-        duplicated, the FRBR triple fails structural validation (for example a
-        work-only press summary identification), or the body is a press summary
-        with no work FRBR block yet.
+        Requires a single writable ``akn:judgment`` or ``akn:doc`` root element.
         """
         from caselawclient.models.documents.body_metadata import writable_akn_document_root_xpath
-        from caselawclient.models.documents.body_metadata.akn import FRBR_WORK_XPATH, IDENTIFICATION_XPATH
-        from caselawclient.models.documents.body_metadata.frbr_identification_validation import (
-            frbr_identification_validation_failure,
-        )
 
-        if writable_akn_document_root_xpath(self._xml) is None:
-            return False
-        identification_nodes = self.get_xpath_nodes(IDENTIFICATION_XPATH)
-        if len(identification_nodes) != 1:
-            return False
-        if len(self.get_xpath_nodes(FRBR_WORK_XPATH)) != 1:
-            return False
-        return frbr_identification_validation_failure(identification_nodes[0]) is None
+        return writable_akn_document_root_xpath(self._xml) is not None
 
     def _invalidate_cached_properties(self, *property_names: str) -> None:
         for name in {*property_names, "content_as_xml"}:
@@ -208,17 +190,30 @@ class DocumentBody:
 
     @cached_property
     def document_date_as_date(self) -> datetime.date | None:
-        date_as_string = self.get_xpath_match_string(DATE_XPATH)
-        if not date_as_string:
-            return None
-        try:
-            return datetime.date.fromisoformat(date_as_string)
-        except ValueError:
-            warnings.warn(
-                f"Unparsable date encountered: {date_as_string}",
-                UnparsableDate,
-            )
-            return None
+        preferred_dates: list[datetime.date] = []
+        other_dates: list[datetime.date] = []
+        for node in self.get_xpath_nodes(DATE_XPATH):
+            date_as_string = (node.get("date") or "").strip()
+            if not date_as_string:
+                continue
+            try:
+                parsed = datetime.date.fromisoformat(date_as_string)
+            except ValueError:
+                warnings.warn(
+                    f"Unparsable date encountered: {date_as_string}",
+                    UnparsableDate,
+                )
+                continue
+            refers_to = (node.get("refersTo") or "").strip()
+            if refers_to in PREFERRED_DOC_DATE_REFERS_TO:
+                preferred_dates.append(parsed)
+            else:
+                other_dates.append(parsed)
+        if preferred_dates:
+            return max(preferred_dates)
+        if other_dates:
+            return max(other_dates)
+        return None
 
     @cached_property
     @deprecated("Use Document.metadata['date'].as_string instead")
