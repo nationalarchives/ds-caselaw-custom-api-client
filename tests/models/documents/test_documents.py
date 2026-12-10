@@ -447,6 +447,16 @@ class TestLinkedDocumentResolutions:
             doc.content_as_html()
             mock_content_html.assert_called_with("imagepath/test/1234")
 
+    @patch.dict(os.environ, {"XSLT_IMAGE_LOCATION": "imagepath"}, clear=True)
+    class TestDocumentContentAsMarkdown:
+        @patch("caselawclient.models.documents.DocumentBody.content_markdown", return_value="markdown")
+        def test_document_content_as_markdown_calls_with_uri(self, mock_content_markdown):
+            doc = DocumentFactory.build(
+                uri=DocumentURIString("test/1234"), body=DocumentBodyFactory.build(name="docname")
+            )
+            assert doc.content_as_markdown() == "markdown"
+            mock_content_markdown.assert_called_with("imagepath/test/1234")
+
 
 class TestDocumentXMLWithCorrectFRBR:
     def test_add_live_data(self):

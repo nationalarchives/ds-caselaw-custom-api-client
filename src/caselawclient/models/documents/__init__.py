@@ -1461,6 +1461,10 @@ class Document:
         xlst_image_location = os.getenv("XSLT_IMAGE_LOCATION", "")
         return self.body.content_html(f"{xlst_image_location}/{self.uri}")
 
+    def content_as_markdown(self) -> str | None:
+        xlst_image_location = os.getenv("XSLT_IMAGE_LOCATION", "")
+        return self.body.content_markdown(f"{xlst_image_location}/{self.uri}")
+
     def xml_with_correct_frbr(self) -> bytes:
         """Dynamically modify FRBR uris to reflect current storage location and FCL id"""
         fcl_identifiers = self.identifiers.of_type(FindCaseLawIdentifier)

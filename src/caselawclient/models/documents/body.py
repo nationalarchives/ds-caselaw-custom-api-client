@@ -313,13 +313,28 @@ class DocumentBody:
         if not self.has_content:
             return None
 
-        html_xslt_location = os.path.join(os.path.dirname(os.path.realpath(__file__)), "transforms", "html.xsl")
+        return self._transform_to_string("html.xsl", image_prefix)
+
+    def content_markdown(self, image_prefix: str) -> str | None:
+        """
+        Convert the XML representation of the Document into Markdown.
+
+        :param image_prefix: The location of the folder containing the Document's assets, which image links are made relative to.
+        :return: The Markdown, or `None` if the Document has no content.
+        """
+        if not self.has_content:
+            return None
+
+        return self._transform_to_string("markdown.xsl", image_prefix)
+
+    def _transform_to_string(self, xslt_filename: str, image_prefix: str) -> str:
+        xslt_location = os.path.join(os.path.dirname(os.path.realpath(__file__)), "transforms", xslt_filename)
 
         with PySaxonProcessor() as proc:
             xslt_processor = proc.new_xslt30_processor()
             document = proc.parse_xml(xml_text=self._xml.xml_as_string)
 
-            executable = xslt_processor.compile_stylesheet(stylesheet_file=html_xslt_location)
+            executable = xslt_processor.compile_stylesheet(stylesheet_file=xslt_location)
 
             if image_prefix:
                 executable.set_parameter("image-prefix", proc.make_string_value(image_prefix))

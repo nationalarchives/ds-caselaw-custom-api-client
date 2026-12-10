@@ -572,6 +572,152 @@ class TestDocumentBody:
         assert ".wmf" not in html.lower()
         assert ".emf" not in html.lower()
 
+    def test_content_markdown_for_standard_judgment(self):
+        """Run our Markdown XSLT on a judgment to make sure it's formatting as we expect."""
+
+        with open(
+            os.path.join(os.path.dirname(os.path.realpath(__file__)), "xslt", "test_standard_judgment.xml"), "r"
+        ) as file:
+            xml_document = file.read()
+
+        with open(
+            os.path.join(os.path.dirname(os.path.realpath(__file__)), "xslt", "test_standard_judgment.md"), "r"
+        ) as file:
+            target_markdown = file.read()
+
+        body = DocumentBody(xml_document.encode())
+        transformed_markdown = body.content_markdown("https://test.caselaw.nationalarchives.gov.uk/d-a1b2c3")
+        assert transformed_markdown == target_markdown
+
+    def test_content_markdown_returns_none_without_content(self):
+        body = DocumentBodyFactory.build("""
+            <akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
+                <judgment name="decision">
+                    <meta/>
+                    <header><p/></header>
+                    <judgmentBody><decision><p/></decision></judgmentBody>
+                </judgment>
+            </akomaNtoso>
+        """)
+
+        assert body.content_markdown("https://assets.example/d-a1b2c3") is None
+
+    def test_content_markdown_omits_non_web_image_formats(self):
+        body = DocumentBodyFactory.build("""
+            <akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0"
+                xmlns:uk="https://caselaw.nationalarchives.gov.uk/akn">
+                <judgment name="decision">
+                    <meta/>
+                    <header>
+                        <p><img src="crest.png" alt="Court crest"/></p>
+                        <p><img src="photo.avif"/></p>
+                        <p><img src="diagram.wmf"/></p>
+                        <p><img src="chart.EMF"/></p>
+                        <p>Visible text</p>
+                    </header>
+                    <judgmentBody>
+                        <decision><p/></decision>
+                    </judgmentBody>
+                </judgment>
+            </akomaNtoso>
+        """)
+
+        markdown = body.content_markdown("https://assets.example/d-a1b2c3")
+        assert markdown
+        assert "![Court crest](https://assets.example/d-a1b2c3/crest.png)" in markdown
+        assert "![](https://assets.example/d-a1b2c3/photo.avif)" in markdown
+        assert ".wmf" not in markdown.lower()
+        assert ".emf" not in markdown.lower()
+
+    def test_content_markdown_structure_and_formatting(self):
+        body = DocumentBodyFactory.build("""
+            <akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0"
+                xmlns:uk="https://caselaw.nationalarchives.gov.uk/akn">
+                <judgment name="decision">
+                    <meta/>
+                    <judgmentBody>
+                        <decision>
+                            <level eId="lvl_1">
+                                <num>I.</num>
+                                <heading>Introduction</heading>
+                                <level eId="lvl_1_1">
+                                    <heading>Background</heading>
+                                    <paragraph eId="para_1">
+                                        <num>1.</num>
+                                        <content>
+                                            <p>
+                                                <span style="font-weight:bold">Bold</span><span style="font-weight:bold">merged</span>,
+                                                <span style="font-style:italic">italic</span>,
+                                                <span style="vertical-align:super">2</span>,
+                                                <ref href="https://www.legislation.gov.uk/ukpga/1996/18">ERA 1996</ref>,
+                                                <ref href="#local">local ref</ref>.<authorialNote marker="1"><p>Main footnote.</p></authorialNote>
+                                            </p>
+                                            <block name="embeddedStructure">
+                                                <embeddedStructure>
+                                                    <level><content><p>Quoted text.</p></content></level>
+                                                </embeddedStructure>
+                                            </block>
+                                        </content>
+                                    </paragraph>
+                                </level>
+                            </level>
+                        </decision>
+                    </judgmentBody>
+                    <attachments>
+                        <attachment>
+                            <doc name="annex">
+                                <mainBody>
+                                    <p>Annex text.<authorialNote marker="2"><p>Annex footnote.</p></authorialNote></p>
+                                </mainBody>
+                            </doc>
+                        </attachment>
+                    </attachments>
+                </judgment>
+            </akomaNtoso>
+        """)
+
+        markdown = body.content_markdown("https://assets.example/d-a1b2c3")
+        assert markdown == (
+            "# I. Introduction\n\n"
+            "## Background\n\n"
+            "1\\. **Boldmerged**, *italic*, <sup>2</sup>, [ERA 1996](https://www.legislation.gov.uk/ukpga/1996/18), local ref.[^1]\n\n"
+            "> Quoted text.\n\n"
+            "---\n\n"
+            "Annex text.[^2]\n\n"
+            "[^1]: Main footnote.\n\n"
+            "[^2]: Annex footnote.\n"
+        )
+
+    def test_content_markdown_tables(self):
+        body = DocumentBodyFactory.build("""
+            <akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
+                <judgment name="decision">
+                    <meta/>
+                    <judgmentBody>
+                        <decision>
+                            <table>
+                                <tr><th>Col A</th><th>Col B</th></tr>
+                                <tr><td><p>Line 1<br/>Line 2</p></td><td><p>Pipe | here</p></td></tr>
+                            </table>
+                            <table>
+                                <tr><td><p>No header</p></td><td><p>Cell 2</p></td></tr>
+                            </table>
+                        </decision>
+                    </judgmentBody>
+                </judgment>
+            </akomaNtoso>
+        """)
+
+        markdown = body.content_markdown("https://assets.example/d-a1b2c3")
+        assert markdown == (
+            "| Col A | Col B |\n"
+            "| --- | --- |\n"
+            "| Line 1<br>Line 2 | Pipe \\| here |\n\n"
+            "|  |  |\n"
+            "| --- | --- |\n"
+            "| No header | Cell 2 |\n"
+        )
+
     def test_actual_content_header(self):
         body = DocumentBodyFactory.build("""
             <akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0" xmlns:uk="https://caselaw.nationalarchives.gov.uk/akn">

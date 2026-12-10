@@ -60,6 +60,7 @@ repos:
     rev: v2.4.1
   - hooks:
       - id: prettier
+        exclude: ^tests/models/documents/xslt/
         types_or:
           - yaml
           - json
