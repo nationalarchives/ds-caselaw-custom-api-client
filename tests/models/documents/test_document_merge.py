@@ -643,3 +643,28 @@ class TestMergePreview:
         assert len(memory_source.metadata_fields) == 0
         target.save.assert_not_called()
         mock_api_client.checkout_judgment.assert_not_called()
+
+    def test_preview_does_not_inherit_properties_cached_on_the_target(self, memory_source, target):
+        target.body = DocumentBodyFactory.build(name="")
+        assert target.has_name is False
+
+        memory_source.body = DocumentBody(read_fixture("valid_frbr_identification_judgment.xml"))
+        memory_source.metadata_fields.add(
+            MetadataField("title", MetadataStringValue("Source title"), MetadataSource.DOCUMENT),
+        )
+
+        with patch.object(Document, "_discard_cached_state", REAL_DISCARD_CACHED_STATE):
+            preview = memory_source.merge.preview(target)
+
+        assert preview.has_name is True
+
+    def test_preview_includes_unsaved_edits_to_the_source_xml_tree(self, memory_source, target):
+        memory_source.body = DocumentBody(read_fixture("valid_frbr_identification_judgment.xml"))
+        _ = memory_source.body.content_as_xml
+        memory_source.body.content_as_xml_tree.set("previewmarker", "edited")
+
+        with patch.object(Document, "_discard_cached_state", REAL_DISCARD_CACHED_STATE):
+            preview = memory_source.merge.preview(target)
+
+        assert 'previewmarker="edited"' in preview.body.content_as_xml
+        assert 'previewmarker="edited"' not in target.body.content_as_xml

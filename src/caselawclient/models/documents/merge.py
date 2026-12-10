@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from typing import TYPE_CHECKING, Any
 
+from lxml import etree
 from pydantic import ValidationError
 
 from caselawclient.models.documents.body import DocumentBody
@@ -58,13 +59,15 @@ def _clone_identifiers(identifiers: IdentifiersCollection) -> IdentifiersCollect
 
 
 def _clone_document_for_merge(document: Document) -> Document:
-    cloned = object.__new__(type(document))
-    cloned.__dict__.update(document.__dict__)
-    cloned._persisted = False
-    cloned.metadata_fields = _clone_metadata_fields(document.metadata_fields)
-    cloned.identifiers = _clone_identifiers(document.identifiers)
-    cloned._initialise_metadata()
-    return cloned
+    body_xml = etree.tostring(document.body.content_as_xml_tree)
+    clone = type(document)._assemble_from_body(  # noqa: SLF001
+        DocumentBody(body_xml),
+        document.api_client,
+        uri=document.uri,
+    )
+    clone.metadata_fields = _clone_metadata_fields(document.metadata_fields)
+    clone.identifiers = _clone_identifiers(document.identifiers)
+    return clone
 
 
 class DocumentMerge:
@@ -118,9 +121,7 @@ class DocumentMerge:
         preview_source = _clone_document_for_merge(self.source)
         preview_target = _clone_document_for_merge(target)
         DocumentMerge(preview_source)._apply_merge_to_target(preview_target)  # noqa: SLF001
-        if isinstance(preview_target.body, DocumentBody):
-            preview_target.body = type(preview_target.body)(preview_target.body.content_as_xml.encode("utf-8"))
-            preview_target._write_resolved_metadata_to_body()  # noqa: SLF001
+        preview_target._write_resolved_metadata_to_body()  # noqa: SLF001
         preview_target._discard_cached_state()  # noqa: SLF001
         return preview_target
 
