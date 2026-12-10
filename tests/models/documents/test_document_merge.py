@@ -13,6 +13,7 @@ from caselawclient.factories import (
     build_document_body_xml,
 )
 from caselawclient.models.documents import Document, DocumentURIString
+from caselawclient.models.documents.body import DocumentBody
 from caselawclient.models.documents.exceptions import DocumentMergeNotPossibleError
 from caselawclient.models.documents.merge import DocumentMerge
 from caselawclient.models.documents.metadata.fields.field import MetadataField, MetadataStringValue
@@ -24,6 +25,7 @@ from caselawclient.models.identifiers.fclid import FindCaseLawIdentifier
 from caselawclient.models.identifiers.neutral_citation import NeutralCitationNumber, NeutralCitationNumberSchema
 from caselawclient.models.identifiers.unpacker import unpack_all_identifiers_from_etree
 from caselawclient.models.judgments import Judgment
+from tests.models.documents.body_metadata.fixtures import read_fixture
 
 TARGET_URI = DocumentURIString("test/2023/1")
 SOURCE_URI = DocumentURIString("d-source")
@@ -610,23 +612,31 @@ class TestMergePreview:
         self, memory_source, target, mock_api_client
     ):
         target.body = DocumentBodyFactory.build(name="Target title", court="UKSC")
+        target.metadata_fields.add(MetadataField("title", MetadataStringValue("Editor title"), MetadataSource.EDITOR))
         target.metadata_fields.add(_court_claim("EWCA-Civil", source=MetadataSource.EDITOR))
         target.identifiers.add(NeutralCitationNumber("[2020] UKSC 1"))
+        assert target.slug == "uksc/2020/1"
 
-        memory_source.body = DocumentBodyFactory.build(name="Source title", court="EWHC-Admin")
+        memory_source.body = DocumentBody(read_fixture("valid_frbr_identification_judgment.xml"))
+        original_source_name = memory_source.body.name
         memory_source.identifiers.add(NeutralCitationNumber("[2024] UKSC 1"))
 
-        preview = memory_source.merge.preview(target)
+        with patch.object(Document, "_discard_cached_state", REAL_DISCARD_CACHED_STATE):
+            preview = memory_source.merge.preview(target)
 
         assert preview is not target
-        assert preview.body is memory_source.body
-        assert preview.metadata.title.value == "Source title"
+        assert preview.body is not memory_source.body
+        assert preview.metadata.title.value == "Editor title"
+        assert preview.body.name == "Editor title"
         assert preview.metadata.court.value == "EWCA-Civil"
+        assert preview.slug == "uksc/2024/1"
         active_ncns = [i.value for i in preview.identifiers.of_type(NeutralCitationNumber) if not i.deprecated]
         assert active_ncns == ["[2024] UKSC 1"]
 
         # Inputs are untouched and nothing was persisted or locked
-        assert target.metadata.title.value == "Target title"
+        assert target.body.name == "Target title"
+        assert target.slug == "uksc/2020/1"
+        assert memory_source.body.name == original_source_name
         assert [i.value for i in target.identifiers.of_type(NeutralCitationNumber) if not i.deprecated] == [
             "[2020] UKSC 1"
         ]

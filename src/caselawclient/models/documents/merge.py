@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
+from caselawclient.models.documents.body import DocumentBody
 from caselawclient.models.documents.metadata.fields.collection import MetadataFieldsCollection
 from caselawclient.models.documents.metadata.fields.field import MetadataField
 from caselawclient.models.documents.metadata.fields.source import MetadataSource
@@ -117,6 +118,10 @@ class DocumentMerge:
         preview_source = _clone_document_for_merge(self.source)
         preview_target = _clone_document_for_merge(target)
         DocumentMerge(preview_source)._apply_merge_to_target(preview_target)  # noqa: SLF001
+        if isinstance(preview_target.body, DocumentBody):
+            preview_target.body = type(preview_target.body)(preview_target.body.content_as_xml.encode("utf-8"))
+            preview_target._write_resolved_metadata_to_body()  # noqa: SLF001
+        preview_target._discard_cached_state()  # noqa: SLF001
         return preview_target
 
     def into(
