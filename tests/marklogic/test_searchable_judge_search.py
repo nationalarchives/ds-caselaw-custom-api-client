@@ -15,12 +15,6 @@ from marklogic_harness.corpus import (
 
 pytestmark = [pytest.mark.marklogic, pytest.mark.write]
 
-search_reads_searchable_metadata = pytest.mark.xfail(
-    raises=AssertionError,
-    strict=True,
-    reason="The pinned ds-caselaw-marklogic predates search reading searchable-metadata (ds-caselaw-marklogic#986)",
-)
-
 
 @pytest.fixture
 def acceptance_document(marklogic_api_client):
@@ -54,7 +48,6 @@ def test_body_judge_is_still_found_after_an_editor_adds_another_judge(marklogic_
     assert _documents_found_for_judge(marklogic_api_client, SEARCH_ACCEPTANCE_BODY_JUDGE) == {SEARCH_ACCEPTANCE_URI}
 
 
-@search_reads_searchable_metadata
 def test_judge_added_by_an_editor_is_found(marklogic_api_client, acceptance_document):
     with acceptance_document.editing_session():
         acceptance_document.metadata.judges.add_editor_judge(SEARCH_ACCEPTANCE_EDITOR_JUDGE)
@@ -63,7 +56,6 @@ def test_judge_added_by_an_editor_is_found(marklogic_api_client, acceptance_docu
     assert _documents_found_for_judge(marklogic_api_client, SEARCH_ACCEPTANCE_EDITOR_JUDGE) == {SEARCH_ACCEPTANCE_URI}
 
 
-@search_reads_searchable_metadata
 def test_judge_suppressed_by_an_editor_is_no_longer_found(marklogic_api_client, acceptance_document):
     with acceptance_document.editing_session():
         acceptance_document.metadata.judges.suppress_body_value(SEARCH_ACCEPTANCE_BODY_JUDGE)
