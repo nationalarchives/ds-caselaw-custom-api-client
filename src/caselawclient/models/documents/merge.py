@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import datetime
 import logging
 from collections.abc import Iterator
@@ -8,8 +9,11 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
+from caselawclient.models.documents.metadata.fields.collection import MetadataFieldsCollection
+from caselawclient.models.documents.metadata.fields.field import MetadataField
 from caselawclient.models.documents.metadata.fields.source import MetadataSource
 from caselawclient.models.documents.versions import VersionType
+from caselawclient.models.identifiers.collection import IdentifiersCollection
 from caselawclient.models.utilities.aws import copy_assets
 from caselawclient.types import DocumentURIString, SuccessFailureMessageTuple
 
@@ -27,6 +31,39 @@ MERGED_PROPERTIES = (
     "parser-run-id",
 )
 """ MarkLogic properties describing where a document came from; when merging, a persisted source's values replace the target's. """
+
+
+def _clone_metadata_fields(fields: MetadataFieldsCollection) -> MetadataFieldsCollection:
+    cloned = MetadataFieldsCollection()
+    for field in fields.values():
+        cloned.add(
+            MetadataField(
+                name=field.name,
+                value=field.value,
+                source=field.source,
+                id=field.id,
+                timestamp=field.timestamp,
+                rejected=field.rejected,
+            )
+        )
+    return cloned
+
+
+def _clone_identifiers(identifiers: IdentifiersCollection) -> IdentifiersCollection:
+    cloned = IdentifiersCollection()
+    for identifier in identifiers.values():
+        cloned[identifier.uuid] = copy.copy(identifier)
+    return cloned
+
+
+def _clone_document_for_merge(document: Document) -> Document:
+    cloned = object.__new__(type(document))
+    cloned.__dict__.update(document.__dict__)
+    cloned._persisted = False
+    cloned.metadata_fields = _clone_metadata_fields(document.metadata_fields)
+    cloned.identifiers = _clone_identifiers(document.identifiers)
+    cloned._initialise_metadata()
+    return cloned
 
 
 class DocumentMerge:
@@ -71,6 +108,16 @@ class DocumentMerge:
                 messages.append(f"The document at {source.uri} is older than the latest version of {target.uri}")
 
         return SuccessFailureMessageTuple(not messages, messages)
+
+    def preview(self, target: Document) -> Document:
+        """Return an unsaved copy of ``target`` showing the result of merging ``self.source`` into it.
+
+        Does not acquire locks, mutate ``self.source`` or ``target``, or write to MarkLogic or S3.
+        """
+        preview_source = _clone_document_for_merge(self.source)
+        preview_target = _clone_document_for_merge(target)
+        DocumentMerge(preview_source)._apply_merge_to_target(preview_target)  # noqa: SLF001
+        return preview_target
 
     def into(
         self,
@@ -179,17 +226,20 @@ class DocumentMerge:
         if not validation.success:
             raise DocumentMergeNotPossibleError(validation.messages)
 
-        self._materialise_body_claims_for_merge(target)
-
-        target.body = source.body
-        self._merge_identifiers_into(target)
-        for metadata_field in source.metadata_fields.values():
-            target.metadata_fields.add(metadata_field)
+        self._apply_merge_to_target(target)
 
         target.save(message, version_type=version_type, automated=automated, payload=payload)
 
         if source._persisted:  # noqa: SLF001
             self._hand_over_to(target)
+
+    def _apply_merge_to_target(self, target: Document) -> None:
+        self._materialise_body_claims_for_merge(target)
+
+        target.body = self.source.body
+        self._merge_identifiers_into(target)
+        for metadata_field in self.source.metadata_fields.values():
+            target.metadata_fields.add(metadata_field)
 
     def _materialise_body_claims_for_merge(self, target: Document) -> None:
         """Turn body-only metadata into claims on both documents, with the source winning ties.

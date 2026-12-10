@@ -603,3 +603,33 @@ class TestMergedIdentifierValidation:
         aws.copy_assets.assert_not_called()
         aws.delete_bucket.assert_not_called()
         assert set(slug_view.saved) == {SOURCE_URI, TARGET_URI, "d-other"}
+
+
+class TestMergePreview:
+    def test_preview_returns_merged_metadata_identifiers_and_body_without_mutating_inputs(
+        self, memory_source, target, mock_api_client
+    ):
+        target.body = DocumentBodyFactory.build(name="Target title", court="UKSC")
+        target.metadata_fields.add(_court_claim("EWCA-Civil", source=MetadataSource.EDITOR))
+        target.identifiers.add(NeutralCitationNumber("[2020] UKSC 1"))
+
+        memory_source.body = DocumentBodyFactory.build(name="Source title", court="EWHC-Admin")
+        memory_source.identifiers.add(NeutralCitationNumber("[2024] UKSC 1"))
+
+        preview = memory_source.merge.preview(target)
+
+        assert preview is not target
+        assert preview.body is memory_source.body
+        assert preview.metadata.title.value == "Source title"
+        assert preview.metadata.court.value == "EWCA-Civil"
+        active_ncns = [i.value for i in preview.identifiers.of_type(NeutralCitationNumber) if not i.deprecated]
+        assert active_ncns == ["[2024] UKSC 1"]
+
+        # Inputs are untouched and nothing was persisted or locked
+        assert target.metadata.title.value == "Target title"
+        assert [i.value for i in target.identifiers.of_type(NeutralCitationNumber) if not i.deprecated] == [
+            "[2020] UKSC 1"
+        ]
+        assert len(memory_source.metadata_fields) == 0
+        target.save.assert_not_called()
+        mock_api_client.checkout_judgment.assert_not_called()
