@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog 1.0.0].
 
+## Unreleased
+
+### Test
+
+- **test**: Run MarkLogic acceptance tests against ds-caselaw-marklogic v4.9.0, where judge search reads `searchable-metadata`
+
 ## v52.0.0 (2026-12-03)
 
 ### BREAKING CHANGE
