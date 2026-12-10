@@ -13,6 +13,7 @@ from caselawclient.factories import (
     build_document_body_xml,
 )
 from caselawclient.models.documents import Document, DocumentURIString
+from caselawclient.models.documents.body import DocumentBody
 from caselawclient.models.documents.exceptions import DocumentMergeNotPossibleError
 from caselawclient.models.documents.merge import DocumentMerge
 from caselawclient.models.documents.metadata.fields.field import MetadataField, MetadataStringValue
@@ -24,6 +25,7 @@ from caselawclient.models.identifiers.fclid import FindCaseLawIdentifier
 from caselawclient.models.identifiers.neutral_citation import NeutralCitationNumber, NeutralCitationNumberSchema
 from caselawclient.models.identifiers.unpacker import unpack_all_identifiers_from_etree
 from caselawclient.models.judgments import Judgment
+from tests.models.documents.body_metadata.fixtures import read_fixture
 
 TARGET_URI = DocumentURIString("test/2023/1")
 SOURCE_URI = DocumentURIString("d-source")
@@ -603,3 +605,66 @@ class TestMergedIdentifierValidation:
         aws.copy_assets.assert_not_called()
         aws.delete_bucket.assert_not_called()
         assert set(slug_view.saved) == {SOURCE_URI, TARGET_URI, "d-other"}
+
+
+class TestMergePreview:
+    def test_preview_returns_merged_metadata_identifiers_and_body_without_mutating_inputs(
+        self, memory_source, target, mock_api_client
+    ):
+        target.body = DocumentBodyFactory.build(name="Target title", court="UKSC")
+        target.metadata_fields.add(MetadataField("title", MetadataStringValue("Editor title"), MetadataSource.EDITOR))
+        target.metadata_fields.add(_court_claim("EWCA-Civil", source=MetadataSource.EDITOR))
+        target.identifiers.add(NeutralCitationNumber("[2020] UKSC 1"))
+        assert target.slug == "uksc/2020/1"
+
+        memory_source.body = DocumentBody(read_fixture("valid_frbr_identification_judgment.xml"))
+        original_source_name = memory_source.body.name
+        memory_source.identifiers.add(NeutralCitationNumber("[2024] UKSC 1"))
+
+        with patch.object(Document, "_discard_cached_state", REAL_DISCARD_CACHED_STATE):
+            preview = memory_source.merge.preview(target)
+
+        assert preview is not target
+        assert preview.body is not memory_source.body
+        assert preview.metadata.title.value == "Editor title"
+        assert preview.body.name == "Editor title"
+        assert preview.metadata.court.value == "EWCA-Civil"
+        assert preview.slug == "uksc/2024/1"
+        active_ncns = [i.value for i in preview.identifiers.of_type(NeutralCitationNumber) if not i.deprecated]
+        assert active_ncns == ["[2024] UKSC 1"]
+
+        # Inputs are untouched and nothing was persisted or locked
+        assert target.body.name == "Target title"
+        assert target.slug == "uksc/2020/1"
+        assert memory_source.body.name == original_source_name
+        assert [i.value for i in target.identifiers.of_type(NeutralCitationNumber) if not i.deprecated] == [
+            "[2020] UKSC 1"
+        ]
+        assert len(memory_source.metadata_fields) == 0
+        target.save.assert_not_called()
+        mock_api_client.checkout_judgment.assert_not_called()
+
+    def test_preview_does_not_inherit_properties_cached_on_the_target(self, memory_source, target):
+        target.body = DocumentBodyFactory.build(name="")
+        assert target.has_name is False
+
+        memory_source.body = DocumentBody(read_fixture("valid_frbr_identification_judgment.xml"))
+        memory_source.metadata_fields.add(
+            MetadataField("title", MetadataStringValue("Source title"), MetadataSource.DOCUMENT),
+        )
+
+        with patch.object(Document, "_discard_cached_state", REAL_DISCARD_CACHED_STATE):
+            preview = memory_source.merge.preview(target)
+
+        assert preview.has_name is True
+
+    def test_preview_includes_unsaved_edits_to_the_source_xml_tree(self, memory_source, target):
+        memory_source.body = DocumentBody(read_fixture("valid_frbr_identification_judgment.xml"))
+        _ = memory_source.body.content_as_xml
+        memory_source.body.content_as_xml_tree.set("previewmarker", "edited")
+
+        with patch.object(Document, "_discard_cached_state", REAL_DISCARD_CACHED_STATE):
+            preview = memory_source.merge.preview(target)
+
+        assert 'previewmarker="edited"' in preview.body.content_as_xml
+        assert 'previewmarker="edited"' not in target.body.content_as_xml
