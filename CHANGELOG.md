@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog 1.0.0].
 ### Test
 
 - **test**: Run MarkLogic acceptance tests against ds-caselaw-marklogic v4.9.0, where judge search reads `searchable-metadata`
+- **test**: Expand the standard judgment fixture to cover the common AKN elements the HTML and Markdown transforms handle, so their golden tests exercise them
 
 ## v52.0.0 (2026-12-03)
 
