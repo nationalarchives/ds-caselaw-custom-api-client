@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog 1.0.0].
 
 ### Feat
 
+- **transforms**: add Markdown XSLT and document rendering methods
 - **Document**: `document.merge.preview(target)` returns the unsaved result of merging into `target`, so callers can show what a merge will change before committing it
 
 ### Test
