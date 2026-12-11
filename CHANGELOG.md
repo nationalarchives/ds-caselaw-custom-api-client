@@ -4,16 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog 1.0.0].
 
-## Unreleased
+## v52.1.0 (2026-12-11)
 
 ### Feat
 
-- **Document**: `document.merge.preview(target)` returns the unsaved result of merging into `target`, so callers can show what a merge will change before committing it
+- **document**: preview a merge before committing it
 
-### Test
+### Fix
 
-- **test**: Run MarkLogic acceptance tests against ds-caselaw-marklogic v4.9.0, where judge search reads `searchable-metadata`
-- **test**: Expand the standard judgment fixture to cover the common AKN elements the HTML and Markdown transforms handle, so their golden tests exercise them
+- **document**: build merge previews with _assemble_from_body
+- **document**: sync preview body metadata and clear cached state
 
 ## v52.0.0 (2026-12-03)
 
