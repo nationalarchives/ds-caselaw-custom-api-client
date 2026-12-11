@@ -35,11 +35,113 @@
         <header>
             <p><img src="image1.png" style="width:99.05pt;height:99.05pt"/></p>
             <p class="CoverText" style="text-align:left">Neutral Citation Number: <neutralCitation>[2024] UKSC 1234</neutralCitation></p>
+            <p style="text-align:right">Case No: <docketNumber>UKSC 2024/0001</docketNumber></p>
+            <p><courtType refersTo="#uksc" style="font-weight:bold">IN THE SUPREME COURT</courtType></p>
+            <p style="text-align:right">Date: <docDate date="2024-01-01" refersTo="#judgment">1 January 2024</docDate></p>
+            <p style="text-align:center"><span style="font-weight:bold">Before:</span></p>
+            <p style="text-align:center"><judge refersTo="#judge-a" style="font-weight:bold">LORD JUSTICE EXAMPLE</judge></p>
+            <p style="text-align:center">- - - - - - - - - - - - - - - - - - - - -</p>
+            <p style="text-align:center"><span style="font-weight:bold">Between:</span></p>
+            <p><marker name="tab"/><party as="#appellant" refersTo="#person-a" style="font-weight:bold">TEST CLAIMANT</party><marker name="tab"/><role refersTo="#appellant" style="font-weight:bold">Appellant</role></p>
+            <p style="text-align:center"><span style="font-weight:bold">- and -</span></p>
+            <p><marker name="tab"/><party as="#respondent" refersTo="#org-a" style="font-weight:bold">TEST DEFENDANT</party><marker name="tab"/><role refersTo="#respondent" style="font-weight:bold">Respondent</role></p>
+            <p style="text-align:center">- - - - - - - - - - - - - - - - - - - - -</p>
+            <p style="text-align:center"><lawyer style="font-weight:bold">Counsel A</lawyer> for the Appellant</p>
         </header>
         <judgmentBody>
             <decision>
-            <p/>
+                <level eId="lvl_1">
+                    <num>I.</num>
+                    <heading>Introduction</heading>
+                    <level eId="lvl_1_1">
+                        <heading>Background and statutory framework</heading>
+                        <paragraph eId="para_1">
+                            <num>1.</num>
+                            <content>
+                                <p>This appeal concerns <span style="font-weight:bold">section 47B</span> of the <ref href="https://www.legislation.gov.uk/ukpga/1996/18">Employment Rights Act 1996</ref> and the decision in <span style="font-style:italic">Example v Authority</span> <ref href="https://caselaw.nationalarchives.gov.uk/uksc/2020/1">[2020] UKSC 1</ref>. See also <ref href="#para_2">paragraph 2</ref> below.<authorialNote marker="1"><p>The statute was amended in 2013.</p></authorialNote></p>
+                                <p>Inline formatting includes <span style="font-weight:bold;font-style:italic">bold italic</span>, superscript 10<span style="vertical-align:super">2</span>, subscript H<span style="vertical-align:sub">2</span>O, and a line<br/>break.</p>
+                            </content>
+                        </paragraph>
+                        <paragraph eId="para_2">
+                            <num>2.</num>
+                            <intro>
+                                <p>Two issues arise for determination:</p>
+                            </intro>
+                            <subparagraph eId="para_2_1">
+                                <num>(a)</num>
+                                <content>
+                                    <p>Whether the first ground of appeal succeeds;</p>
+                                </content>
+                            </subparagraph>
+                            <subparagraph eId="para_2_2">
+                                <num>(b)</num>
+                                <content>
+                                    <p>Whether the second ground of appeal succeeds.</p>
+                                </content>
+                            </subparagraph>
+                        </paragraph>
+                    </level>
+                </level>
+                <level eId="lvl_2">
+                    <num>II.</num>
+                    <heading>Discussion</heading>
+                    <paragraph eId="para_3">
+                        <num>3.</num>
+                        <content>
+                            <p>The tribunal below stated:</p>
+                            <block name="embeddedStructure">
+                                <embeddedStructure>
+                                    <level>
+                                        <content>
+                                            <p>“The relevant test is objective.”</p>
+                                        </content>
+                                    </level>
+                                    <paragraph>
+                                        <num>(1)</num>
+                                        <content>
+                                            <p>First, consider the statutory language.</p>
+                                        </content>
+                                    </paragraph>
+                                </embeddedStructure>
+                            </block>
+                        </content>
+                    </paragraph>
+                    <paragraph eId="para_4">
+                        <num>4.</num>
+                        <content>
+                            <p>The relevant dates are summarised below:</p>
+                            <table>
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Date</th>
+                                </tr>
+                                <tr>
+                                    <td><p>Claim filed<br/>in tribunal</p></td>
+                                    <td><p>17 May 2020</p></td>
+                                </tr>
+                                <tr>
+                                    <td><p>Hearing</p></td>
+                                    <td><p>1 January 2024</p></td>
+                                </tr>
+                            </table>
+                        </content>
+                    </paragraph>
+                    <blockContainer>
+                        <num>(i)</num>
+                        <p>A block container item with a leading number.</p>
+                        <p>A second paragraph in the same block container.</p>
+                    </blockContainer>
+                </level>
             </decision>
         </judgmentBody>
+        <attachments>
+            <attachment>
+                <doc name="annex">
+                    <mainBody>
+                        <p>Annex material.<authorialNote marker="2"><p>An annex footnote.</p></authorialNote></p>
+                    </mainBody>
+                </doc>
+            </attachment>
+        </attachments>
     </judgment>
 </akomaNtoso>
