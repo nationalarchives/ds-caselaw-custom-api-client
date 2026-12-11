@@ -6,26 +6,31 @@
         <FRBRWork>
           <FRBRthis value="https://caselaw.nationalarchives.gov.uk/id/test/merge_source"/>
           <FRBRuri value="https://caselaw.nationalarchives.gov.uk/id/test/merge_source"/>
-          <FRBRdate date="2023-06-01" name="judgment"/>
+          <FRBRdate date="2023-06-08" name="judgment"/>
           <FRBRname value="Smith v Jones"/>
         </FRBRWork>
         <FRBRExpression>
-          <FRBRdate date="2023-06-01" name="judgment"/>
+          <FRBRdate date="2023-06-08" name="judgment"/>
         </FRBRExpression>
         <FRBRManifestation>
-          <FRBRdate date="2023-06-16T10:00:00" name="transform"/>
+          <FRBRdate date="2023-06-15T12:30:00" name="transform"/>
         </FRBRManifestation>
       </identification>
       <references source="#tna"/>
       <proprietary source="#">
         <uk:court>EAT</uk:court>
+        <uk:jurisdiction>England and Wales</uk:jurisdiction>
         <uk:year>2023</uk:year>
         <uk:number>101</uk:number>
         <uk:cite>[2023] EAT 101</uk:cite>
         <uk:parser>0.13.3</uk:parser>
-        <uk:hash>788e24f0d17e8179ce6a511fa5c9d31ee3104aa4290ec3df396c8a476fabfd09</uk:hash>
+        <uk:hash>6675608fd600f813b48b06c0df5e3ed9dfbd7140e057ff7c3f87b3be923cea8e</uk:hash>
       </proprietary>
     </meta>
+    <header>
+      <p><judge>Mr Justice Smith</judge></p>
+      <p><judge>Lady Justice Brown</judge></p>
+    </header>
     <judgmentBody>
       <p>The applicant succeeded in their claim.</p>
     </judgmentBody>

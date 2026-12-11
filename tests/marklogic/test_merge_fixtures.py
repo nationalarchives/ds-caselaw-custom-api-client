@@ -5,15 +5,18 @@ import contextlib
 import pytest
 
 from caselawclient.errors import MarklogicAPIError
+from caselawclient.models.documents.metadata.fields.field import MetadataPartyValue
 from caselawclient.models.documents.versions import VersionType
 from caselawclient.models.identifiers.fclid import FindCaseLawIdentifier
 from caselawclient.models.identifiers.neutral_citation import NeutralCitationNumber
 from marklogic_harness.corpus import (
     MERGE_SOURCE_BODY,
     MERGE_SOURCE_NCN,
+    MERGE_SOURCE_PARTY,
     MERGE_SOURCE_TITLE,
     MERGE_TARGET_BODY,
     MERGE_TARGET_NCN,
+    MERGE_TARGET_PARTY,
     MERGE_TARGET_TITLE,
     MERGE_TEST_ANNOTATION,
     MERGE_TEST_DOCUMENTS,
@@ -39,10 +42,17 @@ def _remove(client, uri) -> None:
         client.delete_judgment(uri)
 
 
-def _assert_metadata_properties_and_body(document, *, uri) -> None:
+def _assert_metadata_properties_and_body(
+    document,
+    *,
+    uri,
+    expected_title: str | None = None,
+    expected_parties: set[MetadataPartyValue] | None = None,
+) -> None:
     expected = merge_test_expectations_for(uri)
 
-    assert document.metadata_fields.resolve("title").value.value == expected.title
+    assert document.metadata.title.value == (expected_title or expected.title)
+    assert set(document.metadata.parties.values) == (expected_parties or {expected.party})
     assert expected.body_paragraph in document.body.content_as_xml
     assert document.neutral_citation == expected.neutral_citation
 
@@ -104,6 +114,7 @@ def test_merge_fixtures_merge_updates_xml_metadata_identifiers_and_properties(
     }
 
     source = client.get_document_by_uri(SOURCE_URI)
+    _assert_metadata_properties_and_body(source, uri=SOURCE_URI)
     source_metadata_claim_ids = set(source.metadata_fields)
     source_identifier_values = {
         (identifier.schema.namespace, identifier.value) for identifier in source.identifiers.values()
@@ -126,7 +137,12 @@ def test_merge_fixtures_merge_updates_xml_metadata_identifiers_and_properties(
     assert MERGE_SOURCE_NCN in merged_xml
     assert merged.neutral_citation == MERGE_SOURCE_NCN
 
-    _assert_metadata_properties_and_body(merged, uri=SOURCE_URI)
+    _assert_metadata_properties_and_body(
+        merged,
+        uri=SOURCE_URI,
+        expected_title=MERGE_TARGET_TITLE,
+        expected_parties={MERGE_TARGET_PARTY, MERGE_SOURCE_PARTY},
+    )
     _assert_identifiers(merged, uri=SOURCE_URI)
 
     assert (target_metadata_claim_ids | source_metadata_claim_ids) <= set(merged.metadata_fields)

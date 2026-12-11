@@ -19,13 +19,17 @@
       <references source="#tna"/>
       <proprietary source="#">
         <uk:court>EAT</uk:court>
+        <uk:jurisdiction>England and Wales</uk:jurisdiction>
         <uk:year>2023</uk:year>
         <uk:number>100</uk:number>
         <uk:cite>[2023] EAT 100</uk:cite>
         <uk:parser>0.13.3</uk:parser>
-        <uk:hash>782965d672daeae9ce2af72fa04c848d832749974aea3920ea7c06c5a99d153d</uk:hash>
+        <uk:hash>82c1d501c24ec34fbe3feea8ab8198e1aacaa83456599ff2164b4012e2cbe0a3</uk:hash>
       </proprietary>
     </meta>
+    <header>
+      <p><judge>Mr Justice Smith</judge></p>
+    </header>
     <judgmentBody>
       <p>The applcant succeeded in their claim.</p>
     </judgmentBody>

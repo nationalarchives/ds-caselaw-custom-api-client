@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog 1.0.0].
 
+## Unreleased
+
+### Test
+
+- **test**: Enrich the merge test fixtures with shared metadata, differing judges, parties, and ingest properties, and an editor title claim on the target, so merge tests check how each is carried over
+
 ## v52.1.0 (2026-12-11)
 
 ### Feat
