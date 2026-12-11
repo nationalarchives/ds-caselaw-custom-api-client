@@ -4,7 +4,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from caselawclient.Client import MarklogicApiClient
-from caselawclient.models.documents.metadata.fields.field import MetadataField, MetadataStringValue
+from caselawclient.models.documents.metadata.fields.field import (
+    MetadataField,
+    MetadataPartyValue,
+    MetadataStringValue,
+)
 from caselawclient.models.documents.metadata.fields.source import MetadataSource
 from caselawclient.models.documents.versions import VersionAnnotation, VersionType
 from caselawclient.models.identifiers.fclid import FindCaseLawIdentifier, sqids
@@ -52,19 +56,24 @@ MERGE_SOURCE_BODY = "The applicant succeeded in their claim."
 MERGE_TARGET_NCN = "[2023] EAT 100"
 MERGE_SOURCE_NCN = "[2023] EAT 101"
 
-MERGE_TARGET_TITLE = "Smith v Jnes"
+MERGE_TARGET_TITLE = "Smith v Jones (Editor Title)"
 MERGE_SOURCE_TITLE = "Smith v Jones"
 
+MERGE_TARGET_PARTY = MetadataPartyValue(name="Alice Smith", role="claimant")
+MERGE_SOURCE_PARTY = MetadataPartyValue(name="Bob Jones", role="defendant")
+
 MERGE_TARGET_PROPERTIES = {
-    "source-name": "Wrong Submitter Name",
-    "source-email": "wrong@example.com",
+    "source-name": "Court Clerk",
+    "source-email": "clerk@example.com",
     "transfer-consignment-reference": "TDR-TARGET-001",
+    "transfer-received-at": "2023-06-15T10:00:00Z",
 }
 
 MERGE_SOURCE_PROPERTIES = {
-    "source-name": "Correct Submitter Name",
-    "source-email": "correct@example.com",
+    "source-name": "Court Clerk",
+    "source-email": "clerk@example.com",
     "transfer-consignment-reference": "TDR-SOURCE-002",
+    "transfer-received-at": "2023-06-15T12:30:00Z",
 }
 
 
@@ -79,8 +88,10 @@ class TestCorpusDocument:
 @dataclass(frozen=True, slots=True)
 class MergeTestExpectations:
     title: str
+    editor_title: str | None
     neutral_citation: str
     body_paragraph: str
+    party: MetadataPartyValue
     properties: dict[str, str]
 
 
@@ -88,15 +99,19 @@ def merge_test_expectations_for(uri: DocumentURIString) -> MergeTestExpectations
     if uri == TEST_MERGE_TARGET_URI:
         return MergeTestExpectations(
             title=MERGE_TARGET_TITLE,
+            editor_title=MERGE_TARGET_TITLE,
             neutral_citation=MERGE_TARGET_NCN,
             body_paragraph=MERGE_TARGET_BODY,
+            party=MERGE_TARGET_PARTY,
             properties=MERGE_TARGET_PROPERTIES,
         )
     if uri == TEST_MERGE_SOURCE_URI:
         return MergeTestExpectations(
             title=MERGE_SOURCE_TITLE,
+            editor_title=None,
             neutral_citation=MERGE_SOURCE_NCN,
             body_paragraph=MERGE_SOURCE_BODY,
+            party=MERGE_SOURCE_PARTY,
             properties=MERGE_SOURCE_PROPERTIES,
         )
     raise ValueError(f"Not a merge test corpus URI: {uri}")
@@ -200,8 +215,12 @@ def _configure_merge_test_metadata_and_properties(client: MarklogicApiClient, ur
 
     document = client.get_document_by_uri(uri)
     with document.editing_session():
+        if expected.editor_title is not None:
+            document.metadata_fields.add(
+                MetadataField("title", MetadataStringValue(expected.editor_title), MetadataSource.EDITOR),
+            )
         document.metadata_fields.add(
-            MetadataField("title", MetadataStringValue(expected.title), MetadataSource.EDITOR),
+            MetadataField("parties", expected.party, MetadataSource.DOCUMENT),
         )
         document.save_metadata_fields()
 
