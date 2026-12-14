@@ -38,6 +38,8 @@ def unpack_an_identifier_from_etree(identifier_xml: Element) -> Identifier | Non
         warn(f"Identifier type {namespace_element.text} is not known.")
         return None
 
+    identifier_cls = IDENTIFIER_NAMESPACE_MAP[namespace_element.text]
+
     str_kwargs: dict[str, str] = {}
     deprecated = False
 
@@ -57,4 +59,13 @@ def unpack_an_identifier_from_etree(identifier_xml: Element) -> Identifier | Non
                 )
             str_kwargs[attribute] = element.text
 
-    return IDENTIFIER_NAMESPACE_MAP[namespace_element.text](deprecated=deprecated, **str_kwargs)
+    for supplementary_attribute in identifier_cls.schema.supplementary_attributes:
+        element = identifier_xml.find(supplementary_attribute.name)
+        if element is not None and element.text:
+            str_kwargs[supplementary_attribute.name] = element.text
+        elif supplementary_attribute.required:
+            raise InvalidIdentifierXMLRepresentationException(
+                f"Identifer XML representation is not valid: {supplementary_attribute.name} not present or empty"
+            )
+
+    return identifier_cls(deprecated=deprecated, **str_kwargs)

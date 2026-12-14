@@ -9,6 +9,7 @@ from . import Identifier, IdentifierSchema
 from .fclid import FindCaseLawIdentifier
 from .neutral_citation import NeutralCitationNumber
 from .press_summary_ncn import PressSummaryRelatedNCNIdentifier
+from .proceeding import ProceedingIdentifier
 
 if TYPE_CHECKING:
     from caselawclient.Client import MarklogicApiClient
@@ -18,6 +19,7 @@ SUPPORTED_IDENTIFIER_TYPES: list[type["Identifier"]] = [
     FindCaseLawIdentifier,
     NeutralCitationNumber,
     PressSummaryRelatedNCNIdentifier,
+    ProceedingIdentifier,
 ]
 
 
