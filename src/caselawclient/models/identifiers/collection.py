@@ -9,6 +9,7 @@ from . import Identifier, IdentifierSchema
 from .fclid import FindCaseLawIdentifier
 from .neutral_citation import NeutralCitationNumber
 from .press_summary_ncn import PressSummaryRelatedNCNIdentifier
+from .proceeding import ProceedingIdentifier
 
 if TYPE_CHECKING:
     from caselawclient.Client import MarklogicApiClient
@@ -18,6 +19,7 @@ SUPPORTED_IDENTIFIER_TYPES: list[type["Identifier"]] = [
     FindCaseLawIdentifier,
     NeutralCitationNumber,
     PressSummaryRelatedNCNIdentifier,
+    ProceedingIdentifier,
 ]
 
 
@@ -166,8 +168,9 @@ class IdentifiersCollection(dict[str, Identifier]):
         """
         :param type: Optionally, an identifier type to constrain the results to.
 
-        :return: Return the highest scoring identifier of the given type (or of any type, if none is specified). Returns `None` if no identifier is available.
+        :return: Return the highest scoring eligible identifier of the given type (or of any type, if none is specified). Identifiers whose schema does not require global uniqueness are never eligible. Returns `None` if no eligible identifier is available.
         """
-        if len(self.by_score(type)) == 0:
+        candidates = [identifier for identifier in self.by_score(type) if identifier.schema.require_globally_unique]
+        if not candidates:
             return None
-        return self.by_score(type)[0]
+        return candidates[0]
