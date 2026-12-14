@@ -174,6 +174,24 @@ class TestIdentifierScoring:
     def test_preferred_identifier_with_type(self, mixed_identifiers: IdentifiersCollection):
         assert mixed_identifiers.preferred(type=NeutralCitationNumber) == TEST_NCN_1701
 
+    def test_preferred_excludes_non_globally_unique_identifiers_even_with_higher_score(self):
+        class HighScoringNonUniqueSchema(TestIdentifierSchema):
+            base_score_multiplier = 10.0
+            require_globally_unique = False
+
+        class HighScoringNonUniqueIdentifier(TestIdentifier):
+            schema = HighScoringNonUniqueSchema
+
+        non_unique = HighScoringNonUniqueIdentifier(uuid="id-non-unique", value="TEST-999")
+        identifiers = IdentifiersCollection()
+        identifiers.add(non_unique)
+
+        assert identifiers.preferred() is None
+        assert identifiers.preferred(type=HighScoringNonUniqueIdentifier) is None
+
+        identifiers.add(TEST_NCN_1701)
+        assert identifiers.preferred() == TEST_NCN_1701
+
 
 class TestIdentifierValidation:
     def test_validate_uuids_match_keys(self):

@@ -95,3 +95,10 @@ class TestProceedingIdentifier:
         validation = identifiers.check_only_single_non_deprecated_identifier_where_multiples_not_allowed()
         assert validation.success is True
         assert validation.messages == []
+
+    def test_proceeding_identifier_never_selected_as_preferred(self):
+        identifiers = IdentifiersCollection()
+        identifiers.add(ProceedingIdentifier(uuid="id-1", value="CA-2024-001234", label="Appeal number"))
+
+        assert identifiers.preferred() is None
+        assert identifiers.preferred(type=ProceedingIdentifier) is None
