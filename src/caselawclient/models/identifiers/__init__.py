@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -27,6 +28,12 @@ IDENTIFIER_UNPACKABLE_ATTRIBUTES: list[str] = [
     "deprecated",
 ]
 """A list of attributes to unpack from an XML representation."""
+
+
+@dataclass(frozen=True)
+class SupplementaryAttribute:
+    name: str
+    required: bool = False
 
 
 class IdentifierSchema(ABC):
@@ -58,6 +65,9 @@ class IdentifierSchema(ABC):
 
     If `None`, this identifier is valid for all document types.
     """
+
+    supplementary_attributes: tuple[SupplementaryAttribute, ...] = ()
+    """Supplementary attributes to pack into and unpack from XML for this identifier schema."""
 
     def __init_subclass__(cls: type["IdentifierSchema"], **kwargs: Any) -> None:
         """Ensure that subclasses have the required attributes set."""
@@ -142,6 +152,15 @@ class Identifier(ABC):
             else:
                 packed_attribute.text = getattr(self, attribute_name)
 
+        for supplementary_attribute in self.schema.supplementary_attributes:
+            attribute_value = getattr(self, supplementary_attribute.name, None)
+            if attribute_value is not None:
+                packed_attribute = etree.SubElement(identifier_root, supplementary_attribute.name)
+                if type(attribute_value) is bool:
+                    packed_attribute.text = str(attribute_value).lower()
+                else:
+                    packed_attribute.text = str(attribute_value)
+
         return identifier_root
 
     @property
@@ -166,6 +185,9 @@ class Identifier(ABC):
 
         nb: We don't need to check that the identifier value is unique within a parent `Identifiers` object, because `Identifiers.add()` will only allow one value per namespace.
         """
+        if not self.schema.require_globally_unique:
+            return SuccessFailureMessageTuple(True, [])
+
         resolutions = [
             resolution
             for resolution in api_client.resolve_from_identifier_value(

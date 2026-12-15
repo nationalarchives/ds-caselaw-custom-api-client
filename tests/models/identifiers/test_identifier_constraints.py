@@ -15,6 +15,14 @@ class TestGloballyUniqueIdentifier(TestIdentifier):
     schema = TestGloballyUniqueIdentifierSchema
 
 
+class TestNonGloballyUniqueIdentifierSchema(TestIdentifierSchema):
+    require_globally_unique = False
+
+
+class TestNonGloballyUniqueIdentifier(TestIdentifier):
+    schema = TestNonGloballyUniqueIdentifierSchema
+
+
 class TestNotLimitedToDocumentTypeIdentifierSchema(TestIdentifierSchema):
     document_types = None
 
@@ -108,6 +116,15 @@ class TestRequireGloballyUniqueIdentifierConstraint:
             identifier_value="TEST-123", published_only=False
         )
 
+        assert validation.success is True
+        assert validation.messages == []
+
+    def test_skips_check_when_require_globally_unique_is_false(self, mock_api_client):
+        new_identifier = TestNonGloballyUniqueIdentifier(value="TEST-123")
+
+        validation = new_identifier.validate_require_globally_unique(api_client=mock_api_client)
+
+        mock_api_client.resolve_from_identifier_value.assert_not_called()
         assert validation.success is True
         assert validation.messages == []
 

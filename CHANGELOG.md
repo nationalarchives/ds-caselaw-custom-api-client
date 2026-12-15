@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog 1.0.0].
 
+## Unreleased
+
+### Feat
+
+- **identifiers**: add proceeding identifier type
+
+### Fix
+
+- **identifiers**: exclude non-globally-unique identifiers from preferred
+
 ## v52.1.0 (2026-12-11)
 
 ### Feat

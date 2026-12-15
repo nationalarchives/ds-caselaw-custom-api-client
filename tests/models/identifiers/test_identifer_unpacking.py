@@ -1,10 +1,13 @@
 import unittest
 from unittest.mock import patch
 
+import pytest
 from lxml import etree
 from test_identifiers import TestIdentifier
 
+from caselawclient.models.identifiers import SupplementaryAttribute
 from caselawclient.models.identifiers.collection import IdentifiersCollection
+from caselawclient.models.identifiers.exceptions import InvalidIdentifierXMLRepresentationException
 from caselawclient.models.identifiers.unpacker import (
     IDENTIFIER_NAMESPACE_MAP,
     unpack_all_identifiers_from_etree,
@@ -168,3 +171,59 @@ class TestIdentifierPackUnpackRoundTrip:
         assert unpacked_identifier_2.uuid == "id-b2"
         assert unpacked_identifier_2.value == "TEST-456"
         assert unpacked_identifier_2.deprecated is True
+
+
+class TestSupplementaryAttributesPackUnpack:
+    def test_roundtrip_optional_supplementary_attribute(self):
+        class OptionalSupplementarySchema(TestIdentifier.schema):
+            supplementary_attributes = (SupplementaryAttribute(name="label", required=False),)
+
+        class OptionalSupplementaryIdentifier(TestIdentifier):
+            schema = OptionalSupplementarySchema
+
+            def __init__(self, value: str, uuid: str | None = None, deprecated: bool = False, label: str | None = None):
+                super().__init__(value=value, uuid=uuid, deprecated=deprecated)
+                self.label = label
+
+        with patch(
+            "caselawclient.models.identifiers.unpacker.IDENTIFIER_NAMESPACE_MAP",
+            {"test": OptionalSupplementaryIdentifier},
+        ):
+            with_attr = OptionalSupplementaryIdentifier(uuid="id-1", value="TEST-123", label="Case number")
+            unpacked_with = unpack_an_identifier_from_etree(with_attr.as_xml_tree)
+            assert isinstance(unpacked_with, OptionalSupplementaryIdentifier)
+            assert unpacked_with.label == "Case number"
+
+            without_attr = OptionalSupplementaryIdentifier(uuid="id-2", value="TEST-123")
+            assert without_attr.as_xml_tree.find("label") is None
+            unpacked_without = unpack_an_identifier_from_etree(without_attr.as_xml_tree)
+            assert isinstance(unpacked_without, OptionalSupplementaryIdentifier)
+            assert unpacked_without.label is None
+
+    def test_unpack_missing_required_supplementary_attribute_raises(self):
+        class RequiredSupplementarySchema(TestIdentifier.schema):
+            supplementary_attributes = (SupplementaryAttribute(name="label", required=True),)
+
+        class RequiredSupplementaryIdentifier(TestIdentifier):
+            schema = RequiredSupplementarySchema
+
+            def __init__(self, value: str, uuid: str | None = None, deprecated: bool = False, label: str = ""):
+                super().__init__(value=value, uuid=uuid, deprecated=deprecated)
+                self.label = label
+
+        xml_tree = etree.fromstring("""
+            <identifier>
+                <namespace>test</namespace>
+                <uuid>2d80bf1d-e3ea-452f-965c-041f4399f2dd</uuid>
+                <value>TEST-123</value>
+            </identifier>
+        """)
+
+        with (
+            patch(
+                "caselawclient.models.identifiers.unpacker.IDENTIFIER_NAMESPACE_MAP",
+                {"test": RequiredSupplementaryIdentifier},
+            ),
+            pytest.raises(InvalidIdentifierXMLRepresentationException, match="label"),
+        ):
+            unpack_an_identifier_from_etree(xml_tree)
