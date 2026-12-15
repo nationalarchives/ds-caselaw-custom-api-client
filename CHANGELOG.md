@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog 1.0.0].
 ### Fix
 
 - **identifiers**: exclude non-globally-unique identifiers from preferred
+- **identifiers**: reject missing required supplementary values before pack
 
 ## v52.1.0 (2026-12-11)
 

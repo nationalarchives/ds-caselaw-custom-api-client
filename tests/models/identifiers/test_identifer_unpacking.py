@@ -7,7 +7,10 @@ from test_identifiers import TestIdentifier
 
 from caselawclient.models.identifiers import SupplementaryAttribute
 from caselawclient.models.identifiers.collection import IdentifiersCollection
-from caselawclient.models.identifiers.exceptions import InvalidIdentifierXMLRepresentationException
+from caselawclient.models.identifiers.exceptions import (
+    IdentifierValidationException,
+    InvalidIdentifierXMLRepresentationException,
+)
 from caselawclient.models.identifiers.unpacker import (
     IDENTIFIER_NAMESPACE_MAP,
     unpack_all_identifiers_from_etree,
@@ -227,3 +230,19 @@ class TestSupplementaryAttributesPackUnpack:
             pytest.raises(InvalidIdentifierXMLRepresentationException, match="label"),
         ):
             unpack_an_identifier_from_etree(xml_tree)
+
+    def test_pack_missing_required_supplementary_attribute_raises(self):
+        class RequiredSupplementarySchema(TestIdentifier.schema):
+            supplementary_attributes = (SupplementaryAttribute(name="label", required=True),)
+
+        class RequiredSupplementaryIdentifier(TestIdentifier):
+            schema = RequiredSupplementarySchema
+
+            def __init__(self, value: str, uuid: str | None = None, deprecated: bool = False, label: str = ""):
+                super().__init__(value=value, uuid=uuid, deprecated=deprecated)
+                self.label = label
+
+        identifier = RequiredSupplementaryIdentifier(uuid="id-1", value="TEST-123", label="")
+
+        with pytest.raises(IdentifierValidationException, match="label"):
+            _ = identifier.as_xml_tree

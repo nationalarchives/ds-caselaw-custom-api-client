@@ -136,9 +136,23 @@ class Identifier(ABC):
 
         self.deprecated = deprecated
 
+    def _validate_supplementary_attributes_for_pack(self) -> None:
+        for supplementary_attribute in self.schema.supplementary_attributes:
+            if not supplementary_attribute.required:
+                continue
+
+            attribute_value = getattr(self, supplementary_attribute.name, None)
+            if attribute_value is None or (isinstance(attribute_value, str) and not attribute_value.strip()):
+                raise IdentifierValidationException(
+                    f'Required supplementary attribute "{supplementary_attribute.name}" '
+                    f"is missing or empty for {self.schema.name} identifier."
+                )
+
     @property
     def as_xml_tree(self) -> Element:
         """Convert this Identifier into a packed XML representation for storage."""
+        self._validate_supplementary_attributes_for_pack()
+
         identifier_root = etree.Element("identifier")
 
         namespace_attribute = etree.SubElement(identifier_root, "namespace")
@@ -154,7 +168,7 @@ class Identifier(ABC):
 
         for supplementary_attribute in self.schema.supplementary_attributes:
             attribute_value = getattr(self, supplementary_attribute.name, None)
-            if attribute_value is not None:
+            if supplementary_attribute.required or attribute_value is not None:
                 packed_attribute = etree.SubElement(identifier_root, supplementary_attribute.name)
                 if type(attribute_value) is bool:
                     packed_attribute.text = str(attribute_value).lower()
