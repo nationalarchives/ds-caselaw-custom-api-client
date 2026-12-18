@@ -4,15 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog 1.0.0].
 
-## Unreleased
+## v52.1.1 (2026-12-18)
 
 ### Fix
 
-- **merge**: compare the source's receipt time with the target's latest court submission, not its latest version of any kind, so a merge is no longer blocked because the target was edited after the source arrived; skip the check when the target has no recorded submission, and say in the failure message which times were compared
-
-### Test
-
-- **test**: Enrich the merge test fixtures with shared metadata, differing judges, parties, and ingest properties, and an editor title claim on the target, so merge tests check how each is carried over
+- **merge**: compare against target's latest submission in age check
 
 ## v52.1.0 (2026-12-11)
 
