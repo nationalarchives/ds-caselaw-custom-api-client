@@ -36,6 +36,13 @@ REAL_DISCARD_CACHED_STATE = Document._discard_cached_state  # noqa: SLF001
 REAL_RELOAD_STATE = Document._reload_state_from_marklogic  # noqa: SLF001
 
 
+def _set_latest_submission(target: Document, value: datetime.datetime | None) -> None:
+    """Stub ``target.latest_submission_datetime``, a plain property read from the mocked API client."""
+    target.api_client.get_datetime_property.side_effect = lambda uri, name: (  # type: ignore[attr-defined]
+        value if (uri, name) == (target.uri, "latest_submission_datetime") else None
+    )
+
+
 def _court_claim(value: str, *, source: MetadataSource = MetadataSource.EDITOR, **kwargs) -> MetadataField:
     return MetadataField("court", MetadataStringValue(value), source, **kwargs)
 
@@ -61,6 +68,7 @@ def target(mock_api_client, checkouts):
         identifiers=[FindCaseLawIdentifier(value="bcdfghjk")],
     )
     target.version_created_datetime = OLD
+    _set_latest_submission(target, OLD)
     target.save = Mock()  # type: ignore[method-assign]
     mock_api_client.get_document_by_uri.return_value = target
     return target
@@ -442,7 +450,6 @@ class TestMergeIntoChecks:
     def test_age_check_is_skipped_when_target_is_a_version(self, persisted_source, target, aws):
         target.uri = DocumentURIString("test/2023/1_xml_versions/1-1")
         target.version_created_datetime = NEW + datetime.timedelta(days=1)
-
         with pytest.raises(DocumentMergeNotPossibleError) as excinfo:
             persisted_source.merge_into(target.uri, "Merged")
 
@@ -484,23 +491,64 @@ class TestMergeIntoChecks:
         with pytest.raises(DocumentMergeNotPossibleError, match="cannot be deleted"):
             persisted_source.merge_into(TARGET_URI, "Merged")
 
-    def test_persisted_source_older_than_target_rejected(self, persisted_source, target, mock_api_client, aws):
+    def test_source_received_before_targets_latest_submission_rejected(
+        self, persisted_source, target, mock_api_client, aws
+    ):
         persisted_source.version_created_datetime = OLD
-        target.version_created_datetime = NEW
+        _set_latest_submission(target, NEW)
 
-        with pytest.raises(DocumentMergeNotPossibleError, match="older than"):
+        with pytest.raises(DocumentMergeNotPossibleError) as excinfo:
             persisted_source.merge_into(TARGET_URI, "Merged")
 
+        expected = (
+            f"{SOURCE_URI} was received on 1 January 2023 at 00:00 UTC, but {TARGET_URI} has a newer submission "
+            "received on 1 June 2023 at 00:00 UTC. Merging would replace the newer submission with this older one."
+        )
+        assert excinfo.value.messages == [expected]
         target.save.assert_not_called()
         mock_api_client.checkin_judgment_if_ours.assert_not_called()
 
-    def test_persisted_source_newer_than_target_accepted(self, persisted_source, target, aws):
+    def test_target_edited_after_source_received_can_still_be_merged(self, persisted_source, target, aws):
+        _set_latest_submission(target, OLD)
+        target.version_created_datetime = NEW + datetime.timedelta(days=1)  # an editor edit after the source arrived
+
+        persisted_source.merge_into(TARGET_URI, "Merged")
+
+        target.save.assert_called_once()
+
+    def test_age_check_uses_targets_latest_submission_not_its_latest_version(self, persisted_source, target, aws):
+        target.version_created_datetime = OLD
+        _set_latest_submission(target, NEW + datetime.timedelta(days=1))
+
+        with pytest.raises(DocumentMergeNotPossibleError, match="has a newer submission"):
+            persisted_source.merge_into(TARGET_URI, "Merged")
+
+        target.save.assert_not_called()
+
+    def test_age_check_is_skipped_when_target_has_no_recorded_submission(self, persisted_source, target, aws):
+        persisted_source.version_created_datetime = OLD
+        target.version_created_datetime = NEW
+        _set_latest_submission(target, None)
+
+        persisted_source.merge_into(TARGET_URI, "Merged")
+
+        target.save.assert_called_once()
+
+    def test_source_received_at_same_time_as_targets_latest_submission_accepted(self, persisted_source, target, aws):
+        _set_latest_submission(target, NEW)
+
+        persisted_source.merge_into(TARGET_URI, "Merged")
+
+        target.save.assert_called_once()
+
+    def test_persisted_source_newer_than_targets_latest_submission_accepted(self, persisted_source, target, aws):
         persisted_source.merge_into(TARGET_URI, "Merged")
 
         target.save.assert_called_once()
 
     def test_in_memory_source_is_not_subject_to_age_check(self, memory_source, target, aws):
         target.version_created_datetime = NEW
+        _set_latest_submission(target, NEW)
 
         memory_source.merge_into(TARGET_URI, "Merged")
 
