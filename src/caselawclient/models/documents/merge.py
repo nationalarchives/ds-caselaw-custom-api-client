@@ -35,6 +35,12 @@ MERGED_PROPERTIES = (
 """ MarkLogic properties describing where a document came from; when merging, a persisted source's values replace the target's. """
 
 
+def _format_datetime(value: datetime.datetime) -> str:
+    """Format a time for editors, e.g. ``17 December 2026 at 15:19 UTC``."""
+    utc = value.astimezone(datetime.UTC)
+    return f"{utc.day} {utc:%B %Y at %H:%M} UTC"
+
+
 def _clone_metadata_fields(fields: MetadataFieldsCollection) -> MetadataFieldsCollection:
     cloned = MetadataFieldsCollection()
     for field in fields.values():
@@ -108,10 +114,34 @@ class DocumentMerge:
                 messages.append("This document has previously been published")
             if not source.safe_to_delete:
                 messages.append("This document cannot be deleted because it is published")
-            if not target.is_version and source.version_created_datetime < target.version_created_datetime:
-                messages.append(f"The document at {source.uri} is older than the latest version of {target.uri}")
+            if not target.is_version and (age_failure := self._submission_age_failure(target)):
+                messages.append(age_failure)
 
         return SuccessFailureMessageTuple(not messages, messages)
+
+    def _submission_age_failure(self, target: Document) -> str | None:
+        """Would merging replace ``target``'s latest court submission with an older one?
+
+        Compares the persisted source's creation time (its submission time, as it must have a single version) with
+        ``target.latest_submission_datetime``. Versions from editing, enrichment and the like are ignored: an edit
+        to the target after the source arrived must not block the merge. Equal times are accepted.
+
+        If the target has no recorded latest submission (a legacy document, or one only ever edited) the check is
+        skipped; the editor still sees the full metadata diff before confirming the merge.
+        """
+        target_submitted = target.latest_submission_datetime
+        if target_submitted is None:
+            return None
+
+        source_received = self.source.version_created_datetime
+        if source_received >= target_submitted:
+            return None
+
+        return (
+            f"{self.source.uri} was received on {_format_datetime(source_received)}, but {target.uri} has a newer "
+            f"submission received on {_format_datetime(target_submitted)}. "
+            "Merging would replace the newer submission with this older one."
+        )
 
     def preview(self, target: Document) -> Document:
         """Return an unsaved copy of ``target`` showing the result of merging ``self.source`` into it.
