@@ -40,6 +40,12 @@ def build_document_body_xml(
         if document_date_as_string
         else ""
     )
+    doc_date_xml = (
+        f' <docDate date="{_escape_xml_attr(document_date_as_string)}" refersTo="#judgment">'
+        f"{_escape_xml_attr(document_date_as_string)}</docDate>"
+        if document_date_as_string
+        else ""
+    )
     return f"""<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0" xmlns:uk="https://caselaw.nationalarchives.gov.uk/akn">
             <judgment name="decision">
                 <meta>
@@ -54,7 +60,7 @@ def build_document_body_xml(
                         <uk:caseNumber>{escape(case_number)}</uk:caseNumber>
                     </proprietary>
                 </meta>
-                <header><p>Header contains text</p></header>
+                <header><p>Header contains text{doc_date_xml}</p></header>
                 <judgmentBody>
                 <decision>
                 <p>This is a document.</p>

@@ -169,6 +169,69 @@ class TestDateMetadata:
         assert metadata.as_string == ""
         assert str(metadata) == ""
 
+    def test_document_without_docdate_has_no_date_even_with_frbrdate(self):
+        from caselawclient.models.documents.body import DocumentBody
+
+        body = DocumentBody(
+            b"""<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
+            <judgment name="judgment">
+                <meta><identification source="#tna"><FRBRWork>
+                    <FRBRdate date="2023-05-01" name="judgment"/>
+                </FRBRWork></identification></meta>
+                <header><p>No docDate here</p></header>
+            </judgment>
+            </akomaNtoso>"""
+        )
+        assert body.document_date_as_date is None
+
+    def test_docdate_prefers_decision_or_judgment_over_other_dates(self):
+        import datetime
+
+        from caselawclient.models.documents.body import DocumentBody
+
+        body = DocumentBody(
+            b"""<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
+            <judgment name="judgment">
+                <header>
+                    <p><docDate date="2024-06-01" refersTo="#hearing">1 June 2024</docDate></p>
+                    <p><docDate date="2024-05-01" refersTo="#decision">1 May 2024</docDate></p>
+                </header>
+            </judgment>
+            </akomaNtoso>"""
+        )
+        assert body.document_date_as_date == datetime.date(2024, 5, 1)
+
+    def test_docdate_uses_latest_when_no_decision_or_judgment(self):
+        import datetime
+
+        from caselawclient.models.documents.body import DocumentBody
+
+        body = DocumentBody(
+            b"""<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
+            <judgment name="judgment">
+                <header>
+                    <p><docDate date="2024-03-01" refersTo="#hearing">1 March 2024</docDate></p>
+                    <p><docDate date="2024-04-15" refersTo="#hearing">15 April 2024</docDate></p>
+                </header>
+            </judgment>
+            </akomaNtoso>"""
+        )
+        assert body.document_date_as_date == datetime.date(2024, 4, 15)
+
+    def test_docdate_in_preface_is_resolved(self):
+        import datetime
+
+        from caselawclient.models.documents.body import DocumentBody
+
+        body = DocumentBody(
+            b"""<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
+            <doc name="pressSummary">
+                <preface><p><docDate date="2024-07-20" refersTo="#release">20 July 2024</docDate></p></preface>
+            </doc>
+            </akomaNtoso>"""
+        )
+        assert body.document_date_as_date == datetime.date(2024, 7, 20)
+
     def test_date_metadata_value_matches_document_body(self, mock_api_client):
         from caselawclient.factories import DocumentFactory
         from caselawclient.models.documents.metadata.types.date import DateMetadata

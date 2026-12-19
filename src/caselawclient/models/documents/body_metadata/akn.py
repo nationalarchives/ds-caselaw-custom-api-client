@@ -69,7 +69,7 @@ DOC_ROOT_CHILDREN_ORDER = (
     "components",
 )
 
-DECISION_FRBRDATE_NAMES = frozenset({"judgment", "decision"})
+DECISION_FRBRDATE_NAMES = frozenset({"judgment", "decision", "release", "hearing", "dummy"})
 IDENTIFICATION_SOURCE = "#tna"
 FCL_BASE = "https://caselaw.nationalarchives.gov.uk"
 
