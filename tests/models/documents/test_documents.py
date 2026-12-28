@@ -4,7 +4,6 @@ import warnings
 from unittest.mock import patch
 
 import pytest
-from lxml import etree
 
 from caselawclient.errors import (
     DocumentNotFoundError,
@@ -29,7 +28,6 @@ from caselawclient.models.documents import (
 from caselawclient.models.documents.body import DocumentBody
 from caselawclient.models.judgments import Judgment
 from caselawclient.types import InvalidDocumentURIException
-from caselawclient.xml_helpers import DEFAULT_NAMESPACES
 
 
 class TestDocument:
@@ -446,39 +444,3 @@ class TestLinkedDocumentResolutions:
             )
             doc.content_as_html()
             mock_content_html.assert_called_with("imagepath/test/1234")
-
-
-class TestDocumentXMLWithCorrectFRBR:
-    def test_add_live_data(self):
-        with open(
-            os.path.join(os.path.dirname(os.path.realpath(__file__)), "xslt", "test_standard_judgment.xml"), "r"
-        ) as file:
-            xml_string = file.read()
-            doc = DocumentFactory.build(
-                uri=DocumentURIString("d-1234"), body=DocumentBodyFactory.build(name="docname", xml_string=xml_string)
-            )
-
-        assert "akn:" not in xml_string
-        root = etree.fromstring(doc.xml_with_correct_frbr())
-        assert b"akn:" not in etree.tostring(root, method="c14n")
-
-        assert root.xpath("//akn:FRBRWork/akn:FRBRthis/@value", namespaces=DEFAULT_NAMESPACES) == [
-            "https://caselaw.nationalarchives.gov.uk/id/doc/tn4t35ts"
-        ]
-        assert root.xpath("//akn:FRBRWork/akn:FRBRuri/@value", namespaces=DEFAULT_NAMESPACES) == [
-            "https://caselaw.nationalarchives.gov.uk/id/doc/tn4t35ts"
-        ]
-        assert root.xpath("//akn:FRBRExpression/akn:FRBRthis/@value", namespaces=DEFAULT_NAMESPACES) == [
-            "https://caselaw.nationalarchives.gov.uk/d-1234"
-        ]
-        assert root.xpath("//akn:FRBRExpression/akn:FRBRuri/@value", namespaces=DEFAULT_NAMESPACES) == [
-            "https://caselaw.nationalarchives.gov.uk/d-1234"
-        ]
-        assert root.xpath("//akn:FRBRManifestation/akn:FRBRthis/@value", namespaces=DEFAULT_NAMESPACES) == [
-            "https://caselaw.nationalarchives.gov.uk/d-1234/data.xml"
-        ]
-        assert root.xpath("//akn:FRBRManifestation/akn:FRBRuri/@value", namespaces=DEFAULT_NAMESPACES) == [
-            "https://caselaw.nationalarchives.gov.uk/d-1234/data.xml"
-        ]
-
-        assert b"<FRBRthis" in etree.tostring(root, method="c14n")

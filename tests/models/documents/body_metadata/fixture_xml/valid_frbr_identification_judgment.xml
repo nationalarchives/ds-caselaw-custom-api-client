@@ -21,5 +21,5 @@
       <FRBRauthor href="#tna"/>
       <FRBRformat value="application/xml"/>
     </FRBRManifestation>
-  </identification></meta></judgment>
+  </identification></meta><header><p><docDate date="2023-01-01" refersTo="#judgment">1 January 2023</docDate></p></header></judgment>
 </akomaNtoso>

@@ -1,8 +1,9 @@
 """Orchestrate syncing resolved metadata claims into document body XML.
 
-Title write-back is implemented via ``FrbrIdentificationWriter``. Other metadata
-fields will extend this module or add dedicated writers as they are implemented;
-there is no per-field ``write_resolved_to_body()`` hook on metadata types today.
+Title and FRBR URI write-back are implemented via ``FrbrIdentificationWriter``.
+Other metadata fields will extend this module or add dedicated writers as they
+are implemented; there is no per-field ``write_resolved_to_body()`` hook on
+metadata types today.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class BodyMetadataWriteBack:
-    """Sync resolved title metadata into Akoma Ntoso body XML (title-only for now)."""
+    """Sync resolved metadata and FRBR URIs into Akoma Ntoso body XML."""
 
     def __init__(self, frbr_writer: FrbrIdentificationWriter | None = None) -> None:
         self._frbr_writer = frbr_writer or FrbrIdentificationWriter()

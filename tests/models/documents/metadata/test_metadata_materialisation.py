@@ -117,6 +117,15 @@ class TestMaterialiseBodyClaims:
         document.metadata.title.materialise_body_claims()
         document.metadata_fields.add(
             MetadataField(
+                name="date",
+                value=MetadataDateValue(date(2023, 1, 1)),
+                source=MetadataSource.EDITOR,
+                id=_id(),
+                timestamp=TIMESTAMP,
+            )
+        )
+        document.metadata_fields.add(
+            MetadataField(
                 name="title",
                 value=MetadataStringValue("Editor title"),
                 source=MetadataSource.EDITOR,
