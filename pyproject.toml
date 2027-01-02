@@ -38,7 +38,7 @@ pytest = "9.2.0"
 pytest-cov = "7.1.0"
 beautifulsoup4 = "4.15.0"
 responses = "0.26.3"
-python-dotenv = "1.2.4"
+python-dotenv = "1.2.5"
 time-machine = "3.6.0"
 moto = {version = "5.2.7", extras = ["all"]}
 
